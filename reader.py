@@ -1,12 +1,21 @@
 import cv2
 import numpy as np
 
-def indentifyCropping(readFrame):
+def identifyCropping(readFrame):
     hsvFrame = cv2.cvtColor(readFrame, cv2.COLOR_BGR2HSV)
 
-    lowerBound = np.array([35, 50, 50])
-    upperBound = np.array([40, 255, 255])
-    maskedFrame = cv2.inRange(hsvFrame, lowerBound, upperBound)
+    # uncovered green tiles
+    lowerGreen = np.array([35, 50, 50])
+    upperGreen = np.array([40, 255, 255])
+    maskedGreen = cv2.inRange(hsvFrame, lowerGreen, upperGreen)
+
+    # revealed tan tiles
+    lowerTan = np.array([10, 30, 100])
+    upperTan = np.array([25, 200, 255])
+    maskedTan = cv2.inRange(hsvFrame, lowerTan, upperTan)
+
+    # merge
+    maskedFrame = cv2.bitwise_or(maskedGreen, maskedTan)
 
     contours, hierarchy = cv2.findContours(maskedFrame, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if contours:
@@ -24,6 +33,5 @@ def indentifyCropping(readFrame):
     cv2.imshow("preview", previewFrame)
     cv2.waitKey(0)
 
-testFrame = cv2.imread("screenshots/test1.png")
-
-indentifyCropping(testFrame)
+testFrame = cv2.imread("screenshots/test3.png")
+identifyCropping(testFrame)

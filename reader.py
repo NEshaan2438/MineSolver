@@ -39,8 +39,10 @@ def tileSize(initFrame):
     lowerTile = np.array([35, 50, 210])
     upperTile = np.array([40, 255, 230])
     maskedTiles = cv2.inRange(hsvInitFrame, lowerTile, upperTile)
+    erodedTiles = cv2.erode(maskedTiles, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)))
 
-    contours, hierarchy = cv2.findContours(maskedTiles, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+
+    contours, hierarchy = cv2.findContours(erodedTiles, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     if contours:
         largestContour = max(contours, key=cv2.contourArea)
     else:
@@ -49,6 +51,7 @@ def tileSize(initFrame):
 
     cv2.imshow("preview", maskedTiles)
     cv2.waitKey(0)
+    cv2.imshow("preview", erodedTiles)
 
     tileWidth, tileHeight = cv2.boundingRect(largestContour)[2:]
 
@@ -57,6 +60,11 @@ def tileSize(initFrame):
         gridFrame = initFrame.copy()
         imgHeight = gridFrame.shape[0]
         imgWidth = gridFrame.shape[1]
+
+        while imgHeight % tileHeight != 0:
+            tileHeight += 1
+        while imgWidth % tileWidth != 0:
+            tileWidth += 1
 
         rows = round(imgHeight / tileHeight)
         columns = round(imgWidth / tileWidth)

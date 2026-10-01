@@ -49,11 +49,11 @@ def tileSize(initFrame):
         print("no contour found")
         return
 
+    tileWidth, tileHeight = cv2.boundingRect(largestContour)[2:]
+
     cv2.imshow("preview", maskedTiles)
     cv2.waitKey(0)
     cv2.imshow("preview", erodedTiles)
-
-    tileWidth, tileHeight = cv2.boundingRect(largestContour)[2:]
 
     # draw a grid for debug purposes right now
     if abs(tileWidth - tileHeight) < 20:
@@ -74,10 +74,12 @@ def tileSize(initFrame):
             # blue cuz why not
             cv2.line(gridFrame, (0, rowStart), (imgWidth, rowStart), (255, 0, 0))
 
-        for r in range(columns):
-            colStart = r * tileWidth
-            # blue cuz why not
+        for c in range(columns):
+            colStart = c * tileWidth
             cv2.line(gridFrame, (colStart, 0), (colStart, imgHeight), (255, 0, 0))
+
+        print(tileWidth)
+        print(tileHeight)
             
     else:
         print("tile candidate is not a square")
@@ -85,9 +87,56 @@ def tileSize(initFrame):
         print(tileHeight)
         return
 
-    cv2.imshow("preview", gridFrame)
-    cv2.waitKey(0)
+    return {"frame": gridFrame, "rowCount": rows, "columnCount": columns, "tileHeight": tileHeight, "tileWidth": tileWidth}
+
+def readFrame(frameData):
+    gridArray = []
+
+    for row in range(frameData.get("rowCount")):
+        currentRow = []
+        
+        for col in range(frameData.get("columnCount")):
+            analyzeHeight = round((row - 0.5) * frameData.get("tileHeight"))
+            analyzeWidth = round((col - 0.5) * frameData.get("tileWidth"))
+
+            b, g, r = frameData.get("frame")[analyzeHeight, analyzeWidth]
+
+            # 0-8, uncovered + tile readings
+            # 9, covered, no flag
+            # 10, covered, flagged
+            # 11, confirmed bomb
+            # order diff bc opencv uses bgr but my brain uses rgb
+            match (r, g, b):
+                case (229, 194, 159) | (215, 184, 153):
+                    currentRow.append(0)
+                case (25, 118, 210):
+                    currentRow.append(1)
+                case (56, 142, 60):
+                    currentRow.append(2)
+                case (211, 47, 47):
+                    currentRow.append(3)
+                case (123, 31, 162):
+                    currentRow.append(4)
+                case (194, 24, 91):
+                    currentRow.append(5)
+                case (0, 151, 167):
+                    currentRow.append(6)
+                case (0, 0, 0):
+                    currentRow.append(7)
+                case (117, 117, 117):
+                    currentRow.append(8)
+                case (170, 215, 81) | (162, 208, 72):
+                    currentRow.append(9)
+                case _:
+                    print(f"reading error on cell {row}, {col}")
+                    print(f"color read: {r}, {g}, {b}")
+                    return
+        gridArray.append(currentRow)
+
+    return gridArray
+                
 
 testFrame = cv2.imread("screenshots/test1.png")
 croppedTestFrame = identifyCropping(testFrame)
-tileSize(croppedTestFrame)
+gridFrameData = tileSize(croppedTestFrame)
+readGrid = readFrame(gridFrameData)

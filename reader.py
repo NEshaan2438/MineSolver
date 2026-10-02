@@ -93,7 +93,6 @@ def tileSize(initFrame, erodeSize, inverted):
 
     elif inverted == False:
         print("inverting to try again")
-        invertedFrame = cv2.bitwise_not(initFrame)
         print(tileWidth)
         print(tileHeight)
         return tileSize(initFrame, 3, True)
